@@ -83,6 +83,7 @@ body.capturing .top,body.capturing .foot{display:none}.capturing .wrap{padding-t
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .proofs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.proof{position:relative;overflow:hidden;border-radius:10px;background:#1a1523;aspect-ratio:4/5}.proof img{display:block;width:100%;height:100%;object-fit:contain}.proof small{position:absolute;bottom:0;left:0;padding:2px 6px;background:#100b18cd;color:white;border-radius:0 6px 0 0;font:600 10px/1.5 system-ui}.deliver{gap:7px;padding:7px 0}.deliver p,.deliver .subline{text-align:center;justify-content:center}.deliver .subline{font-size:14px}.doneOrb{display:grid;place-items:center;background:#15443b;color:#81fcdc;border-radius:50%;width:82px;height:82px;margin:32px auto 10px}.doneOrb svg{width:44px;height:44px}#receipt{font-family:monospace;overflow-wrap:anywhere}#linkCode{width:100%;background:#15101e;color:white;font:18px monospace;border-radius:12px;border:1px solid #756991;padding:15px 12px}details summary{padding:10px 0;cursor:pointer;font-size:14px;color:#c1b6d2}details[open] summary{margin-bottom:10px}.intro>.link{align-self:center}.home.withshots .headArt{height:clamp(115px,20dvh,210px);min-height:0}.home.withshots .caption{display:none}.home.withshots .intro{padding-top:10px}.home.withshots .info{margin-top:5px}.home.withshots h1{font-size:clamp(24px,6.7vw,34px)}#readyArea:empty{display:none}@media(min-width:851px){.home.withshots .headArt{height:clamp(270px,54vh,560px)}}
 #diagPin{max-width:100%;padding:12px;background:#1a1523;color:#eee;border-radius:12px;border:1px solid #786493;font-size:16px}.checks .small{display:block}.preview summary{padding:4px 0}.preview{margin-bottom:0}#readyArea .checks b{font-size:.92rem}#readyArea .checks .small{font-size:.8rem}#readyArea #note{line-height:1.55}
+.contactChat{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 
 </style></head>
 <body>
@@ -727,9 +728,11 @@ function lockScreen(b){
  for(let el of document.querySelectorAll('.brand,#settings,button.back'))el.disabled=b;
 }
 function resetShipment(){shareReady=null;volumeData=null}
-function successScreen(id,n){
+function successScreen(id,n,chat){
+ const chatOK=typeof chat==='string'&&/^https:\/\/chatgpt\.com\/(?:g\/[a-zA-Z0-9-]+\/)?c\/[0-9a-f-]{36}$/.test(chat);
+ const follow=chatOK?'<a class="main contactChat" href="'+chat+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Apri la chat del test</a><p class="small center">Se l’esito tarda, scrivi «Inviato» nella chat. Non serve allegare nulla.</p>':'';
  lockScreen(false);
- nav('sent','<div class="center doneOrb">'+ico('check')+'</div><h2 class="center">Test consegnato</h2><p class="center">Drive ha ricevuto '+displayNameFor(n)+' e il resoconto. Richiesta di verifica inviata via email.</p><div class="panel stack"><span class="tiny">Codice test</span><strong id="receipt"></strong><p class="small">La ricevuta conferma la consegna. L’esito dell’analisi è separato dalla ricevuta.</p></div>'+btn('home','Torna alla sessione','main')+'<p class="center small">I file sul telefono rimangono a tua disposizione.</p>');
+ nav('sent','<div class="center doneOrb">'+ico('check')+'</div><h2 class="center">Test consegnato</h2><p class="center">Drive ha ricevuto '+displayNameFor(n)+' e il resoconto. Richiesta di verifica inviata via email.</p><div class="panel stack"><span class="tiny">Codice test</span><strong id="receipt"></strong><p class="small">La ricevuta conferma la consegna. L’esito dell’analisi è separato dalla ricevuta.</p></div>'+follow+btn('home','Torna alla sessione',chatOK?'second':'main')+'<p class="center small">I file sul telefono rimangono a tua disposizione.</p>');
  $('#receipt').textContent=id;
 }
 function msgFailure(message,allowShare=true){
@@ -893,7 +896,7 @@ async function confirmSend(){
   statusBar(94,'Verifica della consegna','Controllo delle foto e invio del codice di verifica.');
   const response=await requestPart({...common,op:'commit',views});
   if(response.count!==n||response.delivered!==true)throw issue('invalid');
-  successScreen(id,n)
+  successScreen(id,n,response.chat)
  }catch(e){
   if(e.reason==='auth')clearAuth();
   const messages={auth:'Il codice privato non è valido. Riprovando puoi reinserirlo.',pending:'Le foto sono su Drive. La conferma della notifica è in sospeso. Evitiamo una seconda mail.',busy:'Ricevitore occupato. Riprova tra pochi secondi.',size:'Una foto supera 16 MB. Sostituiscila con una più piccola.',invalid:'Il controllo di integrità non è riuscito. Riprova con la stessa sessione.',mail:'Le foto sono su Drive. La notifica via email non è ancora partita. Riprova più tardi.'};
